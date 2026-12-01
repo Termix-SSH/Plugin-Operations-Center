@@ -48,6 +48,7 @@ describe("mcp tools", () => {
 describe("mcp route", () => {
   async function withCatalog() {
     server = await startServer();
+    await server.mock.ctx.settings.set("mcpEnabled", true);
     server.mock.ctx.operations.list = async () => ({ actions: [action] });
     return server;
   }
@@ -92,6 +93,7 @@ describe("mcp route", () => {
     server = await startServer({
       invoke: async () => ({ runId: "r1", status: "pending_approval" }),
     });
+    await server.mock.ctx.settings.set("mcpEnabled", true);
     server.mock.ctx.operations.list = async () => ({ actions: [action] });
     const call = await server.request("POST", "/mcp", {
       body: rpc("tools/call", {
@@ -116,5 +118,21 @@ describe("mcp route", () => {
       body: rpc("ping"),
     });
     expect(response.status).toBe(403);
+  });
+
+  it("is off until an admin turns it on", async () => {
+    server = await startServer();
+    expect((await server.request("GET", "/connect-ai")).body).toEqual({
+      enabled: false,
+    });
+    const post = await server.request("POST", "/mcp", { body: rpc("ping") });
+    expect(post.status).toBe(404);
+    expect((await server.request("GET", "/mcp")).status).toBe(404);
+
+    await server.mock.ctx.settings.set("mcpEnabled", true);
+    expect((await server.request("GET", "/connect-ai")).body).toEqual({
+      enabled: true,
+    });
+    expect((await server.request("GET", "/mcp")).status).toBe(405);
   });
 });

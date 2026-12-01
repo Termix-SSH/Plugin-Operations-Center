@@ -2,6 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/Termix-SSH/Termix/main/scripts/authz/authz.schema.json",
   "seed": [
     {
+      "as": "admin",
+      "method": "PUT",
+      "path": "/plugins/operations-center/settings/admin",
+      "body": {
+        "mcpEnabled": true
+      }
+    },
+    {
       "as": "owner",
       "method": "POST",
       "path": "/plugin-api/operations-center/baselines",
@@ -133,6 +141,10 @@
         "id": "operations-center.baselines"
       },
       "destructive": true
+    },
+    "GET /plugin-api/operations-center/connect-ai": {
+      "access": "user",
+      "permission": "operations-center.use"
     },
     "GET /plugin-api/operations-center/mcp": {
       "access": "user",
