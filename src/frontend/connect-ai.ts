@@ -1,6 +1,21 @@
 export const AI_CLIENTS = ["claude", "codex", "cursor", "other"] as const;
 export type AiClient = (typeof AI_CLIENTS)[number];
 
+export type CreateMyApiKey<G, K> = (
+  name: string,
+  scopes: string[],
+  grant: G,
+) => Promise<K>;
+
+/**
+ * createMyApiKey from the UI kit, or null on a core older than 26.12.0. Read
+ * off the module, since importing a name the core lacks breaks the plugin.
+ */
+export function keyMakerFrom<G, K>(mod: unknown): CreateMyApiKey<G, K> | null {
+  const maker = (mod as { createMyApiKey?: unknown } | null)?.createMyApiKey;
+  return typeof maker === "function" ? (maker as CreateMyApiKey<G, K>) : null;
+}
+
 /** Where the MCP server answers, from the address the browser is on. */
 export function mcpUrl(origin: string, basePath: string): string {
   return `${origin}${basePath.replace(/\/$/, "")}/plugin-api/operations-center/mcp`;

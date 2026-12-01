@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mcpUrl, setupFor } from "../../src/frontend/connect-ai";
+import { keyMakerFrom, mcpUrl, setupFor } from "../../src/frontend/connect-ai";
 
 const URL = "https://termix.example.com/plugin-api/operations-center/mcp";
 
@@ -29,5 +29,12 @@ describe("connect ai setup", () => {
         termix: { url: URL, headers: { Authorization: "Bearer tmx_1" } },
       },
     });
+  });
+
+  it("only makes keys on a core that has createMyApiKey", () => {
+    const createMyApiKey = async () => ({});
+    expect(keyMakerFrom({ createMyApiKey })).toBe(createMyApiKey);
+    expect(keyMakerFrom({})).toBeNull();
+    expect(keyMakerFrom({ createMyApiKey: "x" })).toBeNull();
   });
 });

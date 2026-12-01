@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- Connect AI page: make a key for Claude Code, Codex or Cursor, held to the hosts you pick, and copy the setup to paste. Needs Termix 26.12.0
+
 ## 1.1.1
 
 ### Removed

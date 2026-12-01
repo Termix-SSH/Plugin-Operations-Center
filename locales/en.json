@@ -373,7 +373,7 @@
     "autoApproveOn": "This key skips the wait on these hosts. Rules that refuse an action still refuse it.",
     "create": "Make a key",
     "adminOnly": "Ask an admin to make you a key limited to actions, then put it in the setup below.",
-    "needsNewer": "Limiting a key to hosts needs Termix 26.11.4 or newer",
+    "needsNewer": "Making keys here needs Termix 26.12.0 or newer",
     "createFailed": "Could not make the key",
     "keyName": "{{client}} (Connect AI)",
     "keyPlaceholder": "YOUR_KEY",

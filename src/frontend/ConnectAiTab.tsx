@@ -14,16 +14,22 @@ import {
   NoticePanel,
   PanelShell,
   copyToClipboard,
-  createApiKey,
   getBasePath,
   getMyApiKeys,
   revokeMyApiKey,
   type ApiKey,
   type CreatedApiKey,
 } from "@termix-ssh/plugin-sdk/ui";
+import * as ui from "@termix-ssh/plugin-sdk/ui";
 import { Bot, Copy, ShieldAlert } from "lucide-react";
 import { errorText, listApprovals, listRuns, type Run } from "./api";
-import { AI_CLIENTS, mcpUrl, setupFor, type AiClient } from "./connect-ai";
+import {
+  AI_CLIENTS,
+  keyMakerFrom,
+  mcpUrl,
+  setupFor,
+  type AiClient,
+} from "./connect-ai";
 import { hostLabel } from "./hosts";
 import { Choice, Section, StateBadge, when } from "./parts";
 
@@ -36,14 +42,8 @@ interface Grant {
   autoApprove?: boolean;
 }
 
-/** The grant argument needs Termix 26.11.4. Older servers ignore it. */
-const createKey = createApiKey as (
-  name: string,
-  userId: string,
-  expiresAt: string | undefined,
-  scopes: string[],
-  grant: Grant,
-) => Promise<CreatedApiKey & Grant>;
+const keyMaker = () =>
+  keyMakerFrom<Grant, CreatedApiKey & Grant>(ui as unknown);
 
 type HeldKey = ApiKey & { hostIds?: string | null; autoApprove?: boolean };
 
@@ -121,25 +121,19 @@ export function ConnectAiTab({ tabs }: { tabs: TabsApi }) {
     );
 
   const create = async () => {
-    if (!user) return;
+    const makeKey = keyMaker();
+    if (!user || !makeKey) return;
     const grant: Grant = {
       ...(allHosts ? {} : { hostIds: picked }),
       ...(autoApprove ? { autoApprove: true } : {}),
     };
     setBusy(true);
     try {
-      const key = await createKey(
+      const key = await makeKey(
         t("connect.keyName", { client: t(`connect.clients.${client}`) }),
-        user.userId,
-        undefined,
         [access],
         grant,
       );
-      // An older server made a key with no host limit. Don't hand that out.
-      if (grant.hostIds && !key.hostIds) {
-        await revokeMyApiKey(key.id);
-        throw new Error(t("connect.needsNewer"));
-      }
       setToken(key.token);
       await load();
     } catch (error) {
@@ -163,7 +157,9 @@ export function ConnectAiTab({ tabs }: { tabs: TabsApi }) {
     }
   };
 
-  const canCreate = !!user?.isAdmin && (allHosts || picked.length > 0);
+  const canMake = keyMaker() !== null;
+  const canCreate =
+    canMake && !!user?.isAdmin && (allHosts || picked.length > 0);
 
   return (
     <PanelShell icon={<Bot className="size-4" />} title={t("connect.title")}>
@@ -224,7 +220,9 @@ export function ConnectAiTab({ tabs }: { tabs: TabsApi }) {
               </p>
             </Field>
           )}
-          {user?.isAdmin ? (
+          {!canMake ? (
+            <NoticePanel icon={ShieldAlert} title={t("connect.needsNewer")} />
+          ) : user?.isAdmin ? (
             <div>
               <Button
                 size="sm"
